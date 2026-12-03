@@ -1,6 +1,6 @@
 ---
 name: go-dev
-description: 编写、修改、重构、审查或测试 Go 代码（.go）时使用，涵盖跨目录修改与 Windows + WSL2 Linux 构建；包含包与文件拆分、命名、结构体/接口/并发停机规范、中文 @brief 注释、覆盖率、核心 Benchmark 与 gofmt/vet/-race 门禁。
+description: 编写、修改、重构、审查或测试 Go 代码（.go）时使用，涵盖跨目录修改与 Linux/macOS（及 Windows + WSL2）构建；包含包与文件拆分、命名、结构体/接口/并发停机规范、注释规范、覆盖率、核心 Benchmark 与 gofmt/vet/-race 门禁。
 ---
 
 # Go 代码风格与工程规范（go-dev）
@@ -67,9 +67,9 @@ description: 编写、修改、重构、审查或测试 Go 代码（.go）时使
 - **批处理毒丸隔离与调度公平**：批量/归档循环遇到单个非法项或损坏文件须带上下文告警并跳过，不得拖垮同批或阻断后续健康任务；单协程事件循环内的发送/消费循环须设每轮让出上限（帧数或时间片），避免热源饿死事件、定时器与退出信号；轮转游标遇到跳过项后继续选中尾项时须锚定首个被跳过项防居中饿死。
 - **配置 fail-fast 与跨层上限对齐**：只对未配置或 `0` 补默认值，负值、未展开 `${VAR}`、越界阈值及非法 `host:port`（含空端口）启动即报错；可选监听地址支持空串关闭时，必须在启动路径显式判断 `!= ""`，严禁透传给 `net.Listen` 静默绑随机端口；跨组件上限（如落盘文件名预留后缀、双端单帧上限）须对齐或可协商。
 
-## 4. 中文注释规范
+## 4. 注释规范
 
-- 函数定义前统一使用中文注释，讲清**意图、前置条件、锁/生命周期约束**，不要把函数名机械翻译成中文：
+- **优先对齐目标仓库既有风格**：若仓库已有标准 GoDoc 或英文注释约定，优先遵循仓库风格；无既有约定时，函数定义前统一使用中文注释，讲清**意图、前置条件、锁/生命周期约束**，不要把函数名机械翻译成中文：
   ```go
   /*
   * @brief 函数说明
@@ -98,9 +98,9 @@ description: 编写、修改、重构、审查或测试 Go 代码（.go）时使
 > 只读分析（“看代码 / 分析一下 / 先别改”）时**不要**主动跑 `go test / vet / build`。  
 > 禁止将 `GOCACHE` 或 `GOMODCACHE` 设在仓库目录内。
 
-Linux 代码（Windows 环境下在 WSL2 执行）修改 `.go` 后必须执行：
+修改 `.go` 后必须执行（Linux/macOS 直接执行；Windows 开发机验证 Linux 目标代码时在 WSL2 中执行）：
 1. `gofmt -w <改动包>`
 2. `go vet <改动包>`
-3. 竞态与逐函数覆盖率检查：`CGO_ENABLED=1 go test -race -coverprofile=/tmp/go-cover.out <改动包> && go tool cover -func=/tmp/go-cover.out`（WSL 默认可能为 `CGO_ENABLED=0`，跑 `-race` 需显式开启；用逐函数明细确认无核心逻辑 `0%` 盲区，需要看行级红绿高亮时可用 `go tool cover -html=/tmp/go-cover.out`）
+3. 竞态与逐函数覆盖率检查：`CGO_ENABLED=1 go test -race -coverprofile=/tmp/go-cover.out <改动包> && go tool cover -func=/tmp/go-cover.out`（部分环境默认 `CGO_ENABLED=0`，跑 `-race` 需显式开启；用逐函数明细确认无核心逻辑 `0%` 盲区，需要看行级红绿高亮时可用 `go tool cover -html=/tmp/go-cover.out`）
 4. 核心包基准测试：`go test -run=^$ -bench=. -benchmem <核心包>`
 5. 按需静态构建检查：`CGO_ENABLED=0 go build -buildvcs=false <cmd路径>`
